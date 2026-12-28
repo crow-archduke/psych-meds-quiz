@@ -2,58 +2,64 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Blurred Rx: guess the Czech psychiatric medicine</title>
-<meta name="description" content="A blurred medicine box, one question: which psychiatric medicine sold in the Czech Republic is it?">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='9' width='28' height='14' rx='7' fill='%23e8622c'/%3E%3Cpath d='M16 9h7a7 7 0 0 1 0 14h-7z' fill='%23153b50'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Sleepy XR</title>
+<meta name="description" content="You just woke up and everything is blurry. Recognise as many Czech psychiatric medicines on the kitchen counter as you can before the clock runs out.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='9' width='28' height='14' rx='7' fill='%23e8a13a'/%3E%3Cpath d='M16 9h7a7 7 0 0 1 0 14h-7z' fill='%23233044'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="asleep">
+<canvas id="view" aria-hidden="true"></canvas>
+<div id="hands" aria-hidden="true"><img class="left" src="assets/left-hand.webp" alt=""><img class="right" src="assets/right-hand.webp" alt=""></div>
+<div id="lids" aria-hidden="true"><i></i><i></i></div>
+
+<svg id="clock" viewBox="0 0 100 100" role="timer" aria-label="Time left" hidden>
+  <circle class="case" cx="50" cy="50" r="47"/>
+  <circle id="wedge" cx="50" cy="50" r="19" pathLength="100" transform="rotate(-90 50 50)"/>
+  <g id="ticks"></g>
+  <line id="tick-hand" x1="50" y1="56" x2="50" y2="15"/>
+  <circle class="pin" cx="50" cy="50" r="4"/>
+</svg>
+
 <main>
-  <section id="start">
-    <h1>Blurred Rx</h1>
-    <p class="lede">Ten blurred medicine boxes. Name the psychiatric medicine, all of them brands sold in the Czech Republic.</p>
+  <section id="start" class="sheet">
+    <h1>Sleepy XR</h1>
+    <p>You just woke up and need your medication, but your eyes haven't caught up yet. Recognise as many boxes on the counter as you can before the clock runs out.</p>
     <div class="modes">
-      <button data-mode="easy"><strong>Easy</strong><span>Pick from 4 names</span></button>
-      <button data-mode="hard"><strong>Hard</strong><span>Type the name, 3 tries</span></button>
+      <button data-mode="easy" disabled><strong>Easy</strong><span>Pick from 4 names, 60 seconds</span></button>
+      <button data-mode="hard" disabled><strong>Hard</strong><span>Type the brand, 90 seconds</span></button>
     </div>
-    <p class="note">3 points at full blur. Each time you sharpen the picture, the box is worth one point less.</p>
-    <p class="note" id="best"></p>
+    <p class="note" id="best" role="status">Finding the kitchen…</p>
   </section>
 
   <section id="game" hidden>
-    <header>
-      <ol id="blister" aria-label="Progress"></ol>
-      <p id="score"></p>
-    </header>
-    <div id="frame"></div>
-    <div class="bar"><span id="worth"></span><button id="sharpen" class="quiet">Sharpen (−1 point)</button></div>
-    <div id="options"></div>
-    <form id="typed" autocomplete="off">
-      <label for="guess">Brand name on the box</label>
-      <div><input id="guess" autocapitalize="off" autocorrect="off" spellcheck="false"><button>Guess</button></div>
-    </form>
-    <p id="msg" role="status"></p>
-    <div id="reveal" hidden>
-      <h2 id="answer"></h2>
-      <p id="facts"></p>
-      <p id="credit" class="note"></p>
-      <button id="next">Next box</button>
+    <p id="count"></p>
+    <div id="panel">
+      <p id="msg" role="status"></p>
+      <div id="options"></div>
+      <form id="typed" autocomplete="off">
+        <label for="guess">Brand name on the box</label>
+        <div><input id="guess" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button>Guess</button></div>
+      </form>
+      <div class="bar"><button id="rub" class="quiet">Rub eyes (−3 s)</button><button id="skip" class="quiet">Skip box</button></div>
     </div>
   </section>
 
-  <section id="end" hidden>
+  <section id="end" class="sheet" hidden>
     <h1 id="total"></h1>
-    <p class="lede" id="verdict"></p>
+    <p id="verdict"></p>
     <ul id="recap"></ul>
     <div class="modes"><button id="again"><strong>Play again</strong></button><button id="change"><strong>Change mode</strong></button></div>
   </section>
 </main>
-<footer>
+
+<details id="about"><summary>Credits</summary><div>
   <p>A recognition game, not medical advice. Not affiliated with any manufacturer; brand names belong to their owners.</p>
-  <details><summary>Photo credits</summary><p>All photos are from Wikimedia Commons, cropped and resized. Cropped versions of CC BY-SA photos stay under the same licence.</p><ul id="credits"></ul></details>
-</footer>
+  <p>Box photos are from Wikimedia Commons, cropped and straightened. Versions made from CC BY-SA photos stay under the same licence. Boxes marked * are from another country, so the Czech design may differ.</p>
+  <ul id="credits"></ul>
+  <p>Kitchen model: “Low poly kitchenette pack”. 3D engine: three.js (MIT).</p>
+</div></details>
 <script src="data.js"></script>
-<script src="game.js"></script>
+<script type="module" src="game.js"></script>
 </body>
 </html>

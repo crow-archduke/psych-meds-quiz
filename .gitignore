@@ -1,0 +1,4 @@
+.DS_Store
+# local source material, not part of the published game
+img2/
+assets/*.png
