@@ -68,31 +68,9 @@ const PROPS = [
   },
 ];
 
-// Three box blurs approximate a Gaussian. Done by hand because Safari lacks canvas filters.
-function blurInto(ctx, source, sigma) {
-  const { width: w, height: h } = source;
-  if (sigma < .3) return ctx.putImageData(source, 0, 0);
-  let a = new Float32Array(source.data), b = new Float32Array(a.length);
-  const r = Math.max(1, Math.round((Math.sqrt(4 * sigma * sigma + 1) - 1) / 2)), n = 2 * r + 1;
-  const run = (count, length, step, stride) => {
-    for (let line = 0; line < count; line++) for (let c = 0; c < 3; c++) {
-      const o = line * stride + c, at = i => a[o + Math.min(length - 1, Math.max(0, i)) * step];
-      let sum = 0;
-      for (let i = -r; i <= r; i++) sum += at(i);
-      for (let i = 0; i < length; i++) { b[o + i * step] = sum / n; sum += at(i + r + 1) - at(i - r); }
-    }
-    [a, b] = [b, a];
-  };
-  for (let pass = 0; pass < 3; pass++) { run(h, w, 4, w * 4); run(w, h, w * 4, 4); }
-  const out = new ImageData(w, h);
-  for (let i = 0; i < a.length; i++) out.data[i] = i % 4 === 3 ? 255 : a[i];
-  ctx.putImageData(out, 0, 0);
-}
-
 function makeBox(image, x) {
   const c = document.createElement('canvas'); c.width = image.naturalWidth; c.height = image.naturalHeight;
   const ctx = c.getContext('2d', { willReadFrequently: true }); ctx.drawImage(image, 0, 0);
-  const source = ctx.getImageData(0, 0, c.width, c.height);
   const edge = (x0, y0, w, h) => {
     const d = ctx.getImageData(x0, y0, w, h).data, s = [0, 0, 0];
     for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) s[k] += d[i + k];
@@ -106,23 +84,20 @@ function makeBox(image, x) {
   mesh.castShadow = mesh.receiveShadow = true;
   mesh.position.set(x, TOP + h / 2 + .001, BOX_Z);
   mesh.rotation.set(-.07, (Math.random() - .5) * .24, 0);
-  // Blur is measured against the real size of the box, so tall and wide covers are equally hard.
-  const box = { mesh, sigma: 0, target: 0,
-    paint(share) { this.sigma = share; blurInto(ctx, source, share * .27 / k); map.needsUpdate = true; },
-    dispose() { mesh.removeFromParent(); mesh.geometry.dispose(); map.dispose(); [...sides, front].forEach(m => m.dispose()); } };
-  return box;
+  return { mesh, dispose() { mesh.removeFromParent(); mesh.geometry.dispose(); map.dispose(); [...sides, front].forEach(m => m.dispose()); } };
 }
 
 export async function createStage(canvas) {
   const renderer = new WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   renderer.shadowMap.enabled = true;
-  renderer.toneMapping = ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+  renderer.toneMapping = ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 
-  const scene = new Scene(); scene.background = new Color('#dfe3da');
-  scene.add(new HemisphereLight('#e4eef5', '#b39a80', 1.7));
-  const sun = new DirectionalLight('#ffe0b0', 3.2);
-  sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 5; sun.shadow.bias = -.0004; sun.shadow.normalBias = .004;
+  const scene = new Scene(); scene.background = new Color('#5d6f8c');
+  // A gloomy December morning: little light, all of it blue and coming flat through a window.
+  scene.add(new HemisphereLight('#b3c4e0', '#56607a', 1.5));
+  const sun = new DirectionalLight('#c0d0ee', 1.5);
+  sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 9; sun.shadow.bias = -.0004; sun.shadow.normalBias = .004;
   Object.assign(sun.shadow.camera, { left: -1.4, right: 1.4, top: 1.2, bottom: -1.2, near: .1, far: 6 });
   scene.add(sun, sun.target);
 
@@ -165,16 +140,12 @@ export async function createStage(canvas) {
   }
   function frame(now) {
     requestAnimationFrame(frame);
-    const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
+    const dt = Math.min(.25, (now - last) / 1000); last = now; t += dt;
     fit();
     if (pan) {
       pan.t = Math.min(1, pan.t + dt / pan.seconds);
       camX = pan.from + (pan.to - pan.from) * ease(pan.t);
       if (pan.t === 1) { const done = pan.done; pan = null; old?.dispose(); old = null; done(); }
-    }
-    if (box && box.sigma !== box.target) {
-      const next = box.sigma + (box.target - box.sigma) * .3;
-      box.paint(Math.abs(next - box.target) < .0006 ? box.target : next);
     }
     const here = Math.round((camX - SPOT) / PITCH);
     units.forEach((u, n) => { u.position.x = (here + n - 2) * PITCH; });
@@ -185,22 +156,23 @@ export async function createStage(canvas) {
     camera.position.set(camX + Math.sin(t * .7) * .006 * sway, 1.22 + reach * .2 + Math.sin(t * 1.1) * .005 * sway, BOX_Z + reach);
     camera.lookAt(camX, camera.aspect < 1 ? .87 : .925, BOX_Z - .04);
     camera.rotation.z += Math.sin(t * .5) * .004 * sway;
-    sun.position.set(camX - 1.3, 2.5, 1.9); sun.target.position.set(camX, .9, .3);
+    sun.position.set(camX - 1.2, 2, 2.4); sun.target.position.set(camX, .9, .3);
     renderer.render(scene, camera);
   }
   dress(0); dress(1);
   requestAnimationFrame(frame);
 
   return {
-    // Put a box on section i, already blurred, before the camera gets there.
-    place(i, image, blur) {
+    // Put a box on section i before the camera gets there.
+    place(i, image) {
       if (old) old.dispose();
       old = box;
-      box = makeBox(image, i * PITCH + SPOT); box.target = blur; box.paint(blur); scene.add(box.mesh);
+      box = makeBox(image, i * PITCH + SPOT); scene.add(box.mesh);
       dress(i); dress(i + 1);
       for (const [k, g] of still_lifes) if (k < i - 1 || k > i + 1) { scene.remove(g); still_lifes.delete(k); }
     },
-    blur(share) { if (box) box.target = share; },
+    // How many screen pixels the widest box covers, so that blur can be scaled to it.
+    boxPixels: () => .27 * canvas.clientHeight / (2 * Math.tan(Math.PI / 9) * camera.position.distanceTo(camera.position.clone().set(camX, TOP + .08, BOX_Z))),
     panTo(i) {
       return new Promise(done => { pan = { from: camX, to: i * PITCH + SPOT, t: 0, seconds: still ? .01 : 1, done }; });
     },
