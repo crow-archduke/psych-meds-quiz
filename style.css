@@ -6,8 +6,9 @@ body{background:#07090e;color:var(--ink);font:16px/1.4 "Helvetica Neue",Helvetic
 p{margin:0 0 10px}
 a{color:inherit}
 button{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--ink);border-radius:0;cursor:pointer;padding:9px 16px;min-height:46px}
-button:hover:enabled,.main{background:var(--ink);color:var(--paper)}
-.main:hover:enabled{background:var(--paper);color:var(--ink)}
+.main{background:var(--ink);color:var(--paper)}
+/* mouse only: a touch screen keeps :hover on the last tapped spot, which would mark an answer in the next round */
+@media(hover:hover) and (pointer:fine){button:hover:enabled{background:var(--ink);color:var(--paper)}.main:hover:enabled{background:var(--paper);color:var(--ink)}}
 button:disabled{cursor:default}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 2px var(--paper)}
 
