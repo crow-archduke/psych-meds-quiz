@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blurred Rx: guess the Czech psychiatric medicine</title>
+<meta name="description" content="A blurred medicine box, one question: which psychiatric medicine sold in the Czech Republic is it?">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='9' width='28' height='14' rx='7' fill='%23e8622c'/%3E%3Cpath d='M16 9h7a7 7 0 0 1 0 14h-7z' fill='%23153b50'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <section id="start">
+    <h1>Blurred Rx</h1>
+    <p class="lede">Ten blurred medicine boxes. Name the psychiatric medicine, all of them brands sold in the Czech Republic.</p>
+    <div class="modes">
+      <button data-mode="easy"><strong>Easy</strong><span>Pick from 4 names</span></button>
+      <button data-mode="hard"><strong>Hard</strong><span>Type the name, 3 tries</span></button>
+    </div>
+    <p class="note">3 points at full blur. Each time you sharpen the picture, the box is worth one point less.</p>
+    <p class="note" id="best"></p>
+  </section>
+
+  <section id="game" hidden>
+    <header>
+      <ol id="blister" aria-label="Progress"></ol>
+      <p id="score"></p>
+    </header>
+    <div id="frame"></div>
+    <div class="bar"><span id="worth"></span><button id="sharpen" class="quiet">Sharpen (−1 point)</button></div>
+    <div id="options"></div>
+    <form id="typed" autocomplete="off">
+      <label for="guess">Brand name on the box</label>
+      <div><input id="guess" autocapitalize="off" autocorrect="off" spellcheck="false"><button>Guess</button></div>
+    </form>
+    <p id="msg" role="status"></p>
+    <div id="reveal" hidden>
+      <h2 id="answer"></h2>
+      <p id="facts"></p>
+      <p id="credit" class="note"></p>
+      <button id="next">Next box</button>
+    </div>
+  </section>
+
+  <section id="end" hidden>
+    <h1 id="total"></h1>
+    <p class="lede" id="verdict"></p>
+    <ul id="recap"></ul>
+    <div class="modes"><button id="again"><strong>Play again</strong></button><button id="change"><strong>Change mode</strong></button></div>
+  </section>
+</main>
+<footer>
+  <p>A recognition game, not medical advice. Not affiliated with any manufacturer; brand names belong to their owners.</p>
+  <details><summary>Photo credits</summary><p>All photos are from Wikimedia Commons, cropped and resized. Cropped versions of CC BY-SA photos stay under the same licence.</p><ul id="credits"></ul></details>
+</footer>
+<script src="data.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
