@@ -12,7 +12,7 @@ Plain HTML, CSS and JavaScript with three.js, no build step. Browsers block modu
 
 ## Files
 
-- `game.js`: rules, clock, answers. `scene.js`: counter, boxes, light, camera. `eyes.js`: drifting blur and eyelids. `data.js`: medicines and photo credits.
+- `game.js`: rules, clock, answers. `scene.js`: counter, boxes, light, camera. `eyes.js`: drifting blur and eyelids. `effects.js`: screen blinks and static. `data.js`: medicines and photo credits.
 - `covers/`: box fronts, straightened. `vendor/three.bundle.js`: the parts of three.js r188 the game uses.
 
 ## Sources

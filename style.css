@@ -13,7 +13,8 @@ button:disabled{cursor:default}
 
 /* Everything the player sees. It reaches past the screen so the blur has no pale rim. eyes.js sets the blur. */
 #world{position:fixed;inset:-30px;overflow:hidden;background:#07090e}
-#world::after{content:"";position:absolute;inset:0;background:linear-gradient(#aebfdf,#8ea2c9);mix-blend-mode:multiply;pointer-events:none}
+#world::after{content:"";position:absolute;inset:0;background:linear-gradient(#aebfdf,#8ea2c9);mix-blend-mode:multiply;pointer-events:none;transition:opacity .25s}
+.shining #world::after{opacity:.25}
 #view{position:absolute;inset:0;width:100%;height:100%;display:block}
 
 /* hands: hover between the player and the counter, nothing more */
@@ -27,6 +28,11 @@ button:disabled{cursor:default}
 
 /* eyelids: drawn by eyes.js, softened here */
 #lids{position:fixed;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;fill:#07090e;filter:blur(clamp(14px,3.2vmin,30px))}
+
+/* static and colour blinks: effects.js */
+#static,#flash{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;opacity:0}
+#static{image-rendering:pixelated}
+#flash{z-index:5}
 
 #clock{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:clamp(84px,15vmin,132px);z-index:2}
 #clock .case{fill:var(--paper);stroke:var(--ink);stroke-width:4}

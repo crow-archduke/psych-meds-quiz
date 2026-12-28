@@ -1,19 +1,21 @@
 import { createStage } from './scene.js';
 import { createEyes } from './eyes.js';
+import { createEffects } from './effects.js';
 
 const SECONDS = 60;
 const RUB_COST = 3;
-// Blur as a share of the box width: on arrival, after rubbing your eyes once, and twice.
-const BLUR = [.012, .0065, .003];
-const ASLEEP = .022;
+// On arrival, after rubbing your eyes once, and twice. The title gets extra blur on top of the whole scene.
+const BLUR = [{ scene: .006, title: 1 }, { scene: .0045, title: .6 }, { scene: .003, title: .33 }];
+const CLEAR = { scene: 0, title: 0 }, ASLEEP = { scene: .022, title: 1 };
+const PILLS = ['#ff2d55', '#ff7a00', '#ffd500', '#5dff2e', '#00ffb3', '#00d5ff', '#2f6bff', '#8a3dff', '#ff3df2'];
 
 const $ = id => document.getElementById(id);
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const body = document.body.classList;
 
 // Everything about the running game. `live` means a blurred box is waiting for an answer: only then does time pass.
-export const state = { deck: [], index: 0, level: 0, left: 0, live: false, results: [], run: 0 };
-let stage, eyes;
+export const state = { deck: [], index: 0, level: 0, left: 0, wrong: 0, live: false, results: [], run: 0 };
+let stage, eyes, effects, pill;
 const current = () => state.deck[state.index];
 const names = () => [...MEDS.map(m => m.name), ...DECOYS];
 
@@ -73,7 +75,8 @@ const countUp = () => { $('count').textContent = `Identified: ${state.results.fi
 async function start() {
   const run = ++state.run;
   stage.clear();
-  Object.assign(state, { deck: shuffle(MEDS), index: 0, level: 0, left: SECONDS, live: false, results: [] });
+  effects.static(0);
+  Object.assign(state, { deck: shuffle(MEDS), index: 0, level: 0, left: SECONDS, wrong: 0, live: false, results: [] });
   show('game');
   eyes.lids('shut', 6);
   countUp(); drawClock();
@@ -83,7 +86,7 @@ async function start() {
   const first = cover(current());
   await Promise.all([first, wait(900)]);
   if (run !== state.run) return;
-  stage.place(0, await first);
+  stage.place(0, await first, current().title);
   stage.panTo(0);
   eyes.focus(BLUR[0]);
   eyes.lids('awake', 2.2);
@@ -124,7 +127,7 @@ function ask() {
 function reveal(right, picked) {
   state.live = false;
   state.results.push({ med: current(), right });
-  eyes.focus(0);
+  eyes.focus(CLEAR);
   controls(false);
   for (const b of $('options').children) {
     if (b.textContent === current().name) b.classList.add('ok');
@@ -138,12 +141,26 @@ async function answer(right, picked) {
   const run = state.run;
   reveal(right, picked);
   say(`${right ? 'Correct.' : 'Incorrect.'} ${current().name} (${current().ingredient})`, right ? 'ok' : 'no');
-  await wait(right ? 1100 : 1900);
+  if (right) {
+    pill = shuffle(PILLS.filter(c => c !== pill))[0]; // never the same colour twice in a row
+    body.add('shining'); // the pill lights up the gloom
+    await stage.flyPill(pill);
+    body.remove('shining');
+    if (run !== state.run) return;
+    effects.blink(pill);
+    await wait(450);
+  } else {
+    if (picked) { // skipping a box is not a wrong guess
+      effects.blink('#ff0000');
+      effects.static(++state.wrong);
+    }
+    await wait(1900);
+  }
   if (run !== state.run) return;
   if (++state.index === state.deck.length) return finish();
   const img = await cover(current());
   if (run !== state.run) return;
-  stage.place(state.index, img);
+  stage.place(state.index, img, current().title);
   eyes.focus(BLUR[0]);
   say('');
   blank();
@@ -213,7 +230,8 @@ show('start');
 requestAnimationFrame(tick);
 try {
   stage = await createStage($('view'));
-  eyes = createEyes($('world'), $('lids'), stage.boxPixels);
+  eyes = createEyes($('world'), $('lids'), stage);
+  effects = createEffects($('flash'), $('static'));
   show('start');
   $('go').disabled = false;
   $('go').textContent = 'Wake up';

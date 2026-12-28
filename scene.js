@@ -1,6 +1,6 @@
 // The 3D part: an endless kitchen counter with one medicine box per section.
 import {
-  Scene, PerspectiveCamera, WebGLRenderer, Color, HemisphereLight, DirectionalLight, Mesh, Group,
+  Scene, PerspectiveCamera, WebGLRenderer, Color, HemisphereLight, DirectionalLight, PointLight, AdditiveBlending, Mesh, Group,
   PlaneGeometry, BoxGeometry, CylinderGeometry, SphereGeometry, TorusGeometry, ConeGeometry, LatheGeometry, Vector2,
   MeshStandardMaterial, CanvasTexture, SRGBColorSpace, RepeatWrapping, ACESFilmicToneMapping,
   BufferGeometry, BufferAttribute, GLTFLoader,
@@ -68,7 +68,36 @@ const PROPS = [
   },
 ];
 
-function makeBox(image, x) {
+// Extra blur on the front of the box: strongest on the title, fading outwards to a level that still hides
+// small print but keeps colours and shapes. Each point averages 40 samples spread like a Gaussian.
+const titleBlur = { value: 0 };
+function blurAround(material, title, w, h) {
+  const [x, y, tw, th] = title, side = Math.max(w, h);
+  const spread = Math.min(side * .05, Math.max(side * .016, Math.min(tw * w, th * h) * .4));
+  material.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, {
+      uBlur: titleBlur, uSpread: { value: spread }, uSize: { value: new Vector2(w, h) },
+      uMid: { value: new Vector2(x + tw / 2, 1 - y - th / 2) }, uHalf: { value: new Vector2(tw / 2, th / 2) },
+    });
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <map_pars_fragment>', `#include <map_pars_fragment>
+uniform float uBlur, uSpread; uniform vec2 uSize, uMid, uHalf;
+vec4 sleepy(vec2 uv) {
+  float d = length(max(abs(uv - uMid) - uHalf, 0.) * uSize) / max(uSize.x, uSize.y);
+  float s = uBlur * uSpread * mix(.4, 1., exp(-d * d / .03));
+  if (s < .35) return texture2D(map, uv);
+  vec4 sum = vec4(0.); float lod = log2(max(1., s * .6));
+  for (int i = 0; i < 40; i++) {
+    float r = s * sqrt(-2. * log(1. - (float(i) + .5) / 40.)), a = float(i) * 2.39996;
+    sum += textureLod(map, uv + r * vec2(cos(a), sin(a)) / uSize, lod);
+  }
+  return sum / 40.;
+}`)
+      .replace('#include <map_fragment>', 'diffuseColor *= sleepy(vMapUv);');
+  };
+}
+
+function makeBox(image, title, x) {
   const c = document.createElement('canvas'); c.width = image.naturalWidth; c.height = image.naturalHeight;
   const ctx = c.getContext('2d', { willReadFrequently: true }); ctx.drawImage(image, 0, 0);
   const edge = (x0, y0, w, h) => {
@@ -79,12 +108,36 @@ function makeBox(image, x) {
   const sides = [edge(c.width - 14, 10, 8, c.height - 20), edge(6, 10, 8, c.height - 20), edge(10, 6, c.width - 20, 8), edge(10, c.height - 14, c.width - 20, 8)];
   const map = new CanvasTexture(c); map.colorSpace = SRGBColorSpace; map.anisotropy = 8;
   const front = new MeshStandardMaterial({ map, roughness: .55 });
+  blurAround(front, title, c.width, c.height);
   const k = Math.min(.27 / c.width, .18 / c.height), w = c.width * k, h = c.height * k;
   const mesh = new Mesh(new BoxGeometry(w, h, .055), [...sides, front, sides[0]]);
   mesh.castShadow = mesh.receiveShadow = true;
   mesh.position.set(x, TOP + h / 2 + .001, BOX_Z);
   mesh.rotation.set(-.07, (Math.random() - .5) * .24, 0);
-  return { mesh, dispose() { mesh.removeFromParent(); mesh.geometry.dispose(); map.dispose(); [...sides, front].forEach(m => m.dispose()); } };
+  return { mesh, top: mesh.position.y + h / 2, rest: mesh.position.y, dispose() { mesh.removeFromParent(); mesh.geometry.dispose(); map.dispose(); [...sides, front].forEach(m => m.dispose()); } };
+}
+
+// A two-tone capsule with a glow around it. It lies along y and is reused for every flight.
+function makePill() {
+  const R = .015, L = .026, group = new Group(), body = new Group();
+  const cap = up => new LatheGeometry(Array.from({ length: 14 }, (_, i) => {
+    const a = i / 12 * Math.PI / 2;
+    return i > 12 ? new Vector2(R * up, 0) : new Vector2(R * up * Math.sin(a), L + R * Math.cos(a));
+  }), 32);
+  const paint = () => new MeshStandardMaterial({ roughness: .2, emissiveIntensity: .85, side: 2, toneMapped: false });
+  const color = paint(), white = paint(); white.color.set('#fff'); white.emissive.set('#fff'); white.emissiveIntensity = .7;
+  const upper = new Mesh(cap(1.03), color), lower = new Mesh(cap(1), white); lower.rotation.z = Math.PI;
+  body.add(upper, lower);
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'), fade = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  for (let i = 0; i <= 20; i++) fade.addColorStop(i / 20, `rgb(${Array(3).fill(Math.round(255 * (1 - i / 20) ** 2.6)).join()})`);
+  g.fillStyle = fade; g.fillRect(0, 0, 128, 128);
+  const glow = new Mesh(new PlaneGeometry(.3, .3), new MeshStandardMaterial({
+    color: '#000', metalness: 1, emissiveMap: new CanvasTexture(c), emissiveIntensity: .8, toneMapped: false, blending: AdditiveBlending, transparent: true, depthWrite: false }));
+  const light = new PointLight('#fff', 0, 2, 1.6);
+  group.add(body, glow, light); body.visible = glow.visible = false;
+  return { group, body, glow, light, show(on) { body.visible = glow.visible = on; if (!on) light.intensity = 0; },
+    tint(hex) { color.color.set(hex); color.emissive.set(hex); glow.material.emissive.set(hex); light.color.set(hex); } };
 }
 
 export async function createStage(canvas) {
@@ -129,8 +182,9 @@ export async function createStage(canvas) {
     g.position.x = i * PITCH + SPOT; scene.add(g); still_lifes.set(i, g);
   };
 
+  const pill = makePill(); scene.add(pill.group);
   const camera = new PerspectiveCamera(40, 1, .05, 12);
-  let camX = SPOT, pan = null, box = null, old = null, size = '', last = 0, t = 0;
+  let camX = SPOT, pan = null, flight = null, box = null, old = null, size = '', last = 0, t = 0;
 
   function fit() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -157,6 +211,22 @@ export async function createStage(canvas) {
     camera.lookAt(camX, camera.aspect < 1 ? .87 : .925, BOX_Z - .04);
     camera.rotation.z += Math.sin(t * .5) * .004 * sway;
     sun.position.set(camX - 1.2, 2, 2.4); sun.target.position.set(camX, .9, .3);
+    if (flight) {
+      flight.t = Math.min(1, flight.t + dt / .95);
+      // Up out of the box, then faster and faster into the player's face.
+      const u = flight.t ** 1.25, v = 1 - u, c = camera.position, d = camera.getWorldDirection(c.clone());
+      const at = (a, b, e, f) => v ** 3 * a + 3 * v * v * u * b + 3 * v * u * u * e + u ** 3 * f;
+      pill.group.position.set(
+        at(camX, camX + flight.side, c.x + d.x * .3 + flight.side * .5, c.x + d.x * .02),
+        at(box.top - .035, box.top + .12, c.y + d.y * .3, c.y + d.y * .02),
+        at(BOX_Z, BOX_Z - .01, c.z + d.z * .3, c.z + d.z * .02));
+      pill.body.rotation.set(flight.t * 9, 0, .5 + flight.t * 5);
+      pill.glow.quaternion.copy(camera.quaternion);
+      pill.glow.position.copy(pill.group.position).sub(c).setLength(.03); // just behind the pill
+      pill.light.intensity = .5;
+      box.mesh.position.y = box.rest + Math.sin(Math.min(1, flight.t * 3.5) * Math.PI) * .012;
+      if (flight.t === 1) { const done = flight.done; flight = null; pill.show(false); done(); }
+    }
     renderer.render(scene, camera);
   }
   dress(0); dress(1);
@@ -164,18 +234,25 @@ export async function createStage(canvas) {
 
   return {
     // Put a box on section i before the camera gets there.
-    place(i, image) {
+    place(i, image, title) {
       if (old) old.dispose();
       old = box;
-      box = makeBox(image, i * PITCH + SPOT); scene.add(box.mesh);
+      box = makeBox(image, title, i * PITCH + SPOT); scene.add(box.mesh);
       dress(i); dress(i + 1);
       for (const [k, g] of still_lifes) if (k < i - 1 || k > i + 1) { scene.remove(g); still_lifes.delete(k); }
     },
     // How many screen pixels the widest box covers, so that blur can be scaled to it.
     boxPixels: () => .27 * canvas.clientHeight / (2 * Math.tan(Math.PI / 9) * camera.position.distanceTo(camera.position.clone().set(camX, TOP + .08, BOX_Z))),
+    blurTitle(amount) { titleBlur.value = amount; },
+    // A shining pill leaves the box and flies at the player. Resolves when it is out of view.
+    flyPill(color) {
+      if (still) return Promise.resolve();
+      pill.tint(color); pill.show(true);
+      return new Promise(done => { flight = { t: 0, side: (Math.random() < .5 ? -1 : 1) * .07, done }; });
+    },
     panTo(i) {
       return new Promise(done => { pan = { from: camX, to: i * PITCH + SPOT, t: 0, seconds: still ? .01 : 1, done }; });
     },
-    clear() { box?.dispose(); old?.dispose(); box = old = null; },
+    clear() { flight?.done(); flight = null; pill.show(false); box?.dispose(); old?.dispose(); box = old = null; },
   };
 }
