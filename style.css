@@ -16,6 +16,15 @@ button:disabled{cursor:default}
 #world{position:fixed;inset:-30px;overflow:hidden;background:#07090e}
 #world::after{content:"";position:absolute;inset:0;background:linear-gradient(#aebfdf,#8ea2c9);mix-blend-mode:multiply;pointer-events:none;transition:opacity .25s}
 .shining #world::after{opacity:.25}
+/* opioids: a warm glow instead of the blue morning */
+.warm #world::after{background:linear-gradient(#ffdca6,#e8ac62)}
+/* other anxiety medicines: the hands rest */
+.calm #hands img{animation-play-state:paused}
+/* stimulants: everything shakes */
+.shaking #world{animation:shake .11s steps(1) infinite}
+.shaking #panel,.shaking #clock,.shaking #side{animation:shake-ui .13s steps(1) infinite}
+@keyframes shake{0%{transform:translate(4px,-3px)}20%{transform:translate(-5px,2px) rotate(.25deg)}40%{transform:translate(3px,5px)}60%{transform:translate(-3px,-5px) rotate(-.25deg)}80%{transform:translate(5px,1px)}}
+@keyframes shake-ui{0%{transform:translate(1px,-1px)}33%{transform:translate(-1.5px,1px)}66%{transform:translate(1px,1.5px)}}
 #view{position:absolute;inset:0;width:100%;height:100%;display:block}
 
 /* hands: hover between the player and the counter, nothing more */
@@ -30,7 +39,19 @@ button:disabled{cursor:default}
 /* eyelids: drawn by eyes.js, softened here */
 #lids{position:fixed;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;fill:#07090e;filter:blur(clamp(14px,3.2vmin,30px))}
 
-/* static and colour blinks: effects.js */
+/* figures in the static, static, colour blinks and dripping blur: effects.js */
+#drip{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+#drip i{position:absolute;-webkit-backdrop-filter:blur(11px);backdrop-filter:blur(11px);box-shadow:inset 0 -16px 16px -10px rgba(235,243,255,.6);-webkit-mask:linear-gradient(90deg,#0000,#000 28%,#000 72%,#0000);mask:linear-gradient(90deg,#0000,#000 28%,#000 72%,#0000)}
+#crowd{position:fixed;inset:0;overflow:hidden;pointer-events:none;mix-blend-mode:screen}
+#crowd div{position:absolute;width:min(30vh,40vw);translate:-50% -50%;opacity:0;filter:blur(38px);transition:opacity 1.5s,filter 1.5s}
+#crowd .on{opacity:.5;filter:blur(1px)}
+#crowd .wide{width:min(46vh,60vw);opacity:0;margin-left:7vw}
+#crowd .wide:nth-child(even){margin-left:-7vw}
+#crowd .wide.on{opacity:.75;filter:none}
+#crowd img{display:block;width:100%;animation:tremble .13s steps(1) infinite}
+#crowd div:nth-child(even) img{animation-duration:.17s}
+#crowd.gentle img{animation:none}
+@keyframes tremble{0%{transform:none}25%{transform:translate(1.5px,-1px)}50%{transform:translate(-1px,1.5px)}75%{transform:translate(1px,1px) rotate(.4deg)}}
 #static,#flash{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;opacity:0}
 #static{image-rendering:pixelated}
 #flash{z-index:5}
@@ -47,6 +68,9 @@ button:disabled{cursor:default}
 #clock.paused{animation:none}
 @keyframes ring{from{rotate:-2deg}to{rotate:2deg}}
 
+#bonus{position:fixed;top:calc(max(12px,env(safe-area-inset-top)) + clamp(84px,15vmin,132px) + 6px);right:max(12px,env(safe-area-inset-right));width:clamp(84px,15vmin,132px);margin:0;text-align:center;font-weight:700;font-size:1.3rem;color:#fff;text-shadow:0 0 6px #000,0 0 2px #000;opacity:0;z-index:2;pointer-events:none}
+.dot{display:inline-block;width:.8em;height:.8em;border:1px solid var(--ink);margin-right:.45em;vertical-align:-.06em;flex:none}
+
 /* leaflet */
 .sheet{position:fixed;left:50%;top:50%;translate:-50% -50%;width:min(600px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:var(--paper);padding:clamp(18px,4.5vw,36px);z-index:3}
 #start{padding-top:12px}
@@ -58,11 +82,19 @@ h2,summary{font-size:1rem;font-weight:700;line-height:1.3;margin:16px 0 6px;disp
 h2 span,summary span{flex:0 0 28px}
 h3{font-size:.9rem;margin:14px 0 4px}
 #start ul{margin:0;padding-left:28px}
-#start .main{display:block;width:100%;margin:20px 0 0;font-weight:700;min-height:52px}
+#start .main{display:block;width:100%;margin:4px 0 0;font-weight:700;min-height:52px}
+/* always in reach, also when the leaflet is longer than the screen */
+.foot{position:sticky;bottom:calc(-1*clamp(18px,4.5vw,36px));z-index:1;background:var(--paper);margin-top:12px;padding:4px 0 14px;border-top:1px solid var(--ink)}
 #start .main:disabled{background:var(--paper);color:var(--ink)}
+#start table{margin-top:10px}
+#start th:last-child,#start td:last-child,#met-table th:last-child,#met-table td:last-child{text-align:left;width:62%;font-weight:400}
+#start thead th:last-child,#met-table thead th:last-child{font-weight:700}
+.check{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+.check input{width:20px;height:20px;margin:0;accent-color:#000}
 #trouble:empty{display:none}
 #trouble{margin:10px 0 0}
-summary{cursor:pointer;border-top:1px solid var(--ink);padding-top:14px;margin:20px 0 0}
+summary{cursor:pointer;border-top:1px solid var(--ink);padding-top:14px;margin:14px 0 0}
+.foot+details>summary{border:0;margin-top:0;padding-top:0}
 summary::after{content:"+";margin-left:auto}
 [open]>summary::after{content:"−"}
 details{font-size:.875rem}
@@ -83,8 +115,10 @@ tfoot{border-top:3px double var(--ink)}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
 
 /* during the game */
-#count,#panel{position:fixed;background:var(--paper);border:1px solid var(--ink)}
-#count{left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));margin:0;padding:6px 12px;font-weight:700}
+#side{position:fixed;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-width:calc(100% - 24px - clamp(84px,15vmin,132px) - 12px)}
+#panel{position:fixed}
+#count,#panel{background:var(--paper);border:1px solid var(--ink)}
+#count{margin:0;padding:6px 12px;font-weight:700}
 #panel{left:50%;translate:-50% 0;bottom:max(10px,env(safe-area-inset-bottom));width:min(480px,calc(100% - 20px));padding:10px 14px 2px}
 #msg{margin:0 0 8px;font-weight:700;min-height:1.4em}
 #options{display:grid;grid-template-columns:1fr 1fr;border:solid var(--ink);border-width:1px 0 0 1px;counter-reset:n}
@@ -94,12 +128,15 @@ tfoot{border-top:3px double var(--ink)}
 #options .ok::before{content:"✓"}
 #options .no:disabled{text-decoration:line-through}
 #options .no::before{content:"✕"}
+#active{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+#active li{white-space:nowrap;background:var(--paper);border:1px solid var(--ink);padding:1px 8px;font-size:.8rem}
+#effect{margin:0;min-height:46px;display:flex;align-items:center;font-size:.95rem;line-height:1.25}
 .bar{display:flex;justify-content:space-between}
 .quiet,.quiet:hover:enabled{background:none;color:var(--ink);border:0;text-decoration:underline;text-underline-offset:3px;padding:8px 0;font-size:.95rem}
 .quiet:disabled{color:#767676;text-decoration:none}
 
 /* phones: lift the hands so the fingers show above the answer panel */
-@media(max-aspect-ratio:3/4) and (max-width:700px){#hands img{height:84vw;bottom:44px}#hands .left{right:calc(50% + 13vw)}#hands .right{left:calc(50% + 13vw)}}
+@media(max-aspect-ratio:3/4) and (max-width:700px){#crowd .wide{width:52vw;margin-left:19vw}#crowd .wide:nth-child(even){margin-left:-19vw}#crowd .wide:nth-child(1){margin-top:-3vh}#crowd .wide:nth-child(2){margin-top:-12vh}#hands img{height:84vw;bottom:44px}#hands .left{right:calc(50% + 13vw)}#hands .right{left:calc(50% + 13vw)}}
 @media(max-width:480px){table{font-size:.76rem}th,td{padding:5px 4px;hyphens:auto;-webkit-hyphens:auto}th:last-child,td:last-child{width:5.2em}}
 @media(max-height:560px){#panel{left:auto;right:10px;translate:none;width:min(330px,46%)}}
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}

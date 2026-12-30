@@ -184,7 +184,7 @@ export async function createStage(canvas) {
 
   const pill = makePill(); scene.add(pill.group);
   const camera = new PerspectiveCamera(40, 1, .05, 12);
-  let camX = SPOT, pan = null, flight = null, box = null, old = null, size = '', last = 0, t = 0;
+  let camX = SPOT, pan = null, flight = null, box = null, old = null, size = '', last = 0, t = 0, sway = +!still, swayGoal = sway;
 
   function fit() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -206,7 +206,7 @@ export async function createStage(canvas) {
     wall.position.x = Math.round(camX / .15) * .15;
     // Far enough back for the box to fit on narrow screens.
     const reach = Math.max(.55, .185 / (Math.tan(Math.PI / 9) * camera.aspect));
-    const sway = still ? 0 : 1;
+    sway += (swayGoal - sway) * (1 - Math.exp(-dt * 3));
     camera.position.set(camX + Math.sin(t * .7) * .006 * sway, 1.22 + reach * .2 + Math.sin(t * 1.1) * .005 * sway, BOX_Z + reach);
     camera.lookAt(camX, camera.aspect < 1 ? .87 : .925, BOX_Z - .04);
     camera.rotation.z += Math.sin(t * .5) * .004 * sway;
@@ -243,6 +243,7 @@ export async function createStage(canvas) {
     },
     // How many screen pixels the widest box covers, so that blur can be scaled to it.
     boxPixels: () => .27 * canvas.clientHeight / (2 * Math.tan(Math.PI / 9) * camera.position.distanceTo(camera.position.clone().set(camX, TOP + .08, BOX_Z))),
+    calm(on) { swayGoal = on || still ? 0 : 1; },
     blurTitle(amount) { titleBlur.value = amount; },
     // A shining pill leaves the box and flies at the player. Resolves when it is out of view.
     flyPill(color) {

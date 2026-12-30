@@ -2,11 +2,11 @@
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // How far the lids are open, as the gap between lid and mid-view in % of the height.
-const LIDS = { shut: -4, asleep: 26, awake: 45 };
+const LIDS = { shut: -4, asleep: 26, awake: 45 }, HEAVY = 33;
 
 export function createEyes(world, lids, stage) {
   const [upper, lower] = lids.querySelectorAll('path');
-  let blur = 0, blurGoal = 0, title = 0, titleGoal = 0, open = LIDS.shut, openGoal = LIDS.asleep, speed = 2.5, droop = 0, nextDroop = 5, last = 0, t = 0;
+  let blur = 0, blurGoal = 0, title = 0, titleGoal = 0, open = LIDS.shut, openGoal = LIDS.asleep, speed = 2.5, droop = 0, nextDroop = 5, last = 0, t = 0, heavy = false, steady = 0, steadyGoal = 0, light = 1, lightGoal = 1;
 
   // The eye opening is an almond. Wide open, its corners lie far outside the screen; closing brings them into view.
   function draw(gap) {
@@ -22,13 +22,15 @@ export function createEyes(world, lids, stage) {
 
     const follow = still ? 1 : 1 - Math.exp(-dt * 8);
     blur += (blurGoal - blur) * follow; title += (titleGoal - title) * follow;
+    steady += (steadyGoal - steady) * follow; light += (lightGoal - light) * follow;
     // Focus drifts in and out and now and then nearly catches, but never does.
-    const hunt = still ? 1 : 1 + .19 * Math.sin(t * 1.15) + .1 * Math.sin(t * 2.6 + 1) - .08 * Math.max(0, Math.sin(t * .47)) ** 6;
+    const hunt = still ? 1 : 1 + (1 - steady) * (.19 * Math.sin(t * 1.15) + .1 * Math.sin(t * 2.6 + 1) - .08 * Math.max(0, Math.sin(t * .47)) ** 6);
     const px = blur * hunt * stage.boxPixels();
-    world.style.filter = px > .15 ? `blur(${px.toFixed(2)}px)` : 'none';
+    world.style.filter = [px > .15 && `blur(${px.toFixed(2)}px)`, light > 1.005 && `brightness(${light.toFixed(3)})`].filter(Boolean).join(' ') || 'none';
     stage.blurTitle(title * (1 + (hunt - 1) * .6));
 
-    open += (openGoal - open) * (still ? 1 : 1 - Math.exp(-dt * speed));
+    const goal = heavy && openGoal === LIDS.awake ? HEAVY : openGoal;
+    open += (goal - open) * (still ? 1 : 1 - Math.exp(-dt * speed));
     if (!still && openGoal === LIDS.awake) {
       nextDroop -= dt;
       if (nextDroop < -2.6) nextDroop = 3.5 + Math.random() * 4;
@@ -42,6 +44,9 @@ export function createEyes(world, lids, stage) {
   return {
     // `scene`: blur over everything, as a share of the box width. `title`: extra blur on the name, 1 = unreadable.
     focus({ scene, title }) { blurGoal = scene; titleGoal = title; },
+    heavy(on) { heavy = on; },
+    steady(on) { steadyGoal = +on; },
+    light(amount) { lightGoal = amount; },
     lids(name, pace = 2.5) { openGoal = LIDS[name]; speed = pace; },
     async rub() {
       if (still) return;
