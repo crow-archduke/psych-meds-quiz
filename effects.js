@@ -7,15 +7,17 @@ const CORNERS = [[9, 24], [91, 34], [8, 62], [92, 64]];
 
 export function createEffects(flash, noise, crowd, drip) {
   const ctx = noise.getContext('2d');
-  let level = 0, image, pixels, last = 0, seed = 1, gentle = false;
+  // The same grain lies over the figures and is multiplied with them, so that they consist of static themselves.
+  const grain = document.createElement('canvas'), grainCtx = grain.getContext('2d');
+  let level = 0, haunted = 0, image, pixels, last = 0, seed = 1, gentle = false;
 
   function frame(now) {
     requestAnimationFrame(frame);
-    if (!level || now - last < (gentle ? 400 : 40)) return;
+    if ((!level && now > haunted) || now - last < (gentle ? 400 : 40)) return;
     last = now;
     const w = Math.ceil(innerWidth / 2), h = Math.ceil(innerHeight / 2);
     if (noise.width !== w || noise.height !== h || !image) {
-      noise.width = w; noise.height = h;
+      noise.width = grain.width = w; noise.height = grain.height = h;
       image = ctx.createImageData(w, h); pixels = new Uint32Array(image.data.buffer);
     }
     seed = (Math.random() * 0xffffffff) | 1; // a new seed for every picture, so the grain never stands still
@@ -25,6 +27,7 @@ export function createEffects(flash, noise, crowd, drip) {
       pixels[i] = 0xff000000 | v << 16 | v << 8 | v;
     }
     ctx.putImageData(image, 0, 0);
+    if (now < haunted) grainCtx.drawImage(noise, 0, 0);
   }
   requestAnimationFrame(frame);
 
@@ -37,6 +40,7 @@ export function createEffects(flash, noise, crowd, drip) {
     f.put();
     return f;
   });
+  crowd.append(grain);
   const look = f => {
     const taken = figures.map(o => o.pic);
     do f.pic = 1 + Math.floor(Math.random() * FIGURES); while (taken.includes(f.pic));
@@ -70,6 +74,7 @@ export function createEffects(flash, noise, crowd, drip) {
     static(count, share = 1) { level = count; noise.style.opacity = .6 * (1 - .88 ** count) * share; },
     // How many figures stand in the corners (0 to 4). Those who leave melt into a blur.
     figures(count) {
+      haunted = count ? Infinity : Math.min(haunted, performance.now() + 2000); // those who leave need grain until they are gone
       const order = figures.filter(f => f.on), free = figures.filter(f => !f.on).sort(() => Math.random() - .5);
       while (order.length > count) { const f = order.pop(); f.on = false; f.el.classList.remove('on'); }
       while (order.length < count) {

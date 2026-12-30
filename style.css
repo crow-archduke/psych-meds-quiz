@@ -42,12 +42,13 @@ button:disabled{cursor:default}
 /* figures in the static, static, colour blinks and dripping blur: effects.js */
 #drip{position:fixed;inset:0;overflow:hidden;pointer-events:none}
 #drip i{position:absolute;-webkit-backdrop-filter:blur(11px);backdrop-filter:blur(11px);box-shadow:inset 0 -16px 16px -10px rgba(235,243,255,.6);-webkit-mask:linear-gradient(90deg,#0000,#000 28%,#000 72%,#0000);mask:linear-gradient(90deg,#0000,#000 28%,#000 72%,#0000)}
-#crowd{position:fixed;inset:0;overflow:hidden;pointer-events:none;mix-blend-mode:screen}
+#crowd{position:fixed;inset:0;overflow:hidden;pointer-events:none;mix-blend-mode:screen;background:#000}
+#crowd canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;mix-blend-mode:multiply}
 #crowd div{position:absolute;width:min(30vh,40vw);translate:-50% -50%;opacity:0;filter:blur(38px);transition:opacity 1.5s,filter 1.5s}
-#crowd .on{opacity:.5;filter:blur(1px)}
+#crowd .on{opacity:.52;filter:blur(1.5px)}
 #crowd .wide{width:min(46vh,60vw);opacity:0;margin-left:7vw}
 #crowd .wide:nth-child(even){margin-left:-7vw}
-#crowd .wide.on{opacity:.75;filter:none}
+#crowd .wide.on{opacity:.9;filter:none}
 #crowd img{display:block;width:100%;animation:tremble .13s steps(1) infinite}
 #crowd div:nth-child(even) img{animation-duration:.17s}
 #crowd.gentle img{animation:none}
