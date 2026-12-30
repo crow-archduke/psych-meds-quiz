@@ -45,10 +45,11 @@
       <li>The clock runs only while a box is waiting for your answer.</li>
       <li>If you cannot see clearly, rub your eyes. This takes 3 seconds.</li>
       <li>Three correct answers in a row give you 3 extra seconds.</li>
-      <li>Every medicine you identify has a side effect. Every mistake adds white noise, and things may start to move in it.</li>
+      <li>Every medicine you identify has a side effect, also on the music. Every mistake adds white noise, and things may start to move in it.</li>
     </ul>
     <div class="foot">
-      <label class="check"><input type="checkbox" id="gentle"> Reduce flashing and shaking</label>
+      <label class="check"><input type="checkbox" id="gentle"> Less flashing and shaking</label>
+      <label class="check"><input type="checkbox" id="sound" checked> Sound</label>
       <button id="go" class="main" disabled>Finding the kitchen…</button>
       <p id="trouble" role="alert"></p>
     </div>
@@ -57,7 +58,7 @@
     </details>
     <details><summary><span>5.</span> Contents of the pack and other information</summary>
       <p>This is a recognition game, not medical advice. It is not affiliated with any manufacturer. Brand names and pack designs belong to their owners.</p>
-      <p>Kitchen model: “Low poly kitchenette pack”. 3D engine: three.js (MIT).</p>
+      <p>Kitchen model: “Low poly kitchenette pack”. 3D engine: three.js (MIT). Soundtrack: made for this game.</p>
       <h3>Photos from Wikimedia Commons</h3>
       <p>Cropped and straightened. Versions made from CC BY-SA photos stay under the same licence. Boxes marked * are from another country, so the Czech design may differ.</p>
       <ul id="credits"></ul>
@@ -74,7 +75,7 @@
       <p id="msg" role="status"></p>
       <div id="options"></div>
       <p id="effect" hidden></p>
-      <div class="bar" id="bar"><button id="rub" class="quiet">Rub eyes (−3 s)</button><button id="skip" class="quiet">Skip box</button></div>
+      <div class="bar" id="bar"><button id="rub" class="quiet">Rub eyes (−3 s)</button><button id="mute" class="quiet">Sound off</button><button id="skip" class="quiet">Skip box</button></div>
     </div>
   </section>
 

@@ -15,7 +15,7 @@ Plain HTML, CSS and JavaScript with three.js, no build step. Browsers block modu
 
 ## Files
 
-- `game.js`: rules, clock, answers. `scene.js`: counter, boxes, light, camera. `eyes.js`: drifting blur and eyelids. `pills.js`: medicine categories, their colours and side effects. `effects.js`: screen blinks, static, figures, dripping blur. `data.js`: medicines and photo credits.
+- `game.js`: rules, clock, answers. `scene.js`: counter, boxes, light, camera. `eyes.js`: drifting blur and eyelids. `pills.js`: medicine categories, their colours and side effects. `effects.js`: screen blinks, static, figures, dripping blur. `sound.js`: the soundtrack and what each medicine does to it. `data.js`: medicines and photo credits.
 - `covers/`: box fronts, straightened. `vendor/three.bundle.js`: the parts of three.js r188 the game uses.
 
 ## Sources
@@ -24,6 +24,7 @@ Plain HTML, CSS and JavaScript with three.js, no build step. Browsers block modu
 - 24 box photos come from Wikimedia Commons, cropped and straightened. Author, licence and source for each are in `data.js` and in the game. Versions of CC BY-SA photos stay under the same licence.
 - 139 product photos come from pharmacy and manufacturer websites (entries with `site` in `data.js`), cropped and straightened. They are **not** under a free licence: rights stay with their owners, including PharmData s.r.o., whose watermark many of them carry.
 - Some Commons covers are the brand's box from another country (marked * in the credits).
+- `assets/music/`: the soundtrack, made for this game by the project owner, as four stems of one 64-bar loop.
 - `assets/shadows/`: pictures supplied by the project owner, cropped and faded.
 - Kitchen: "Low poly kitchenette pack".
 

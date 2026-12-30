@@ -1,6 +1,7 @@
 import { createStage } from './scene.js';
 import { createEyes } from './eyes.js';
 import { createEffects } from './effects.js';
+import { createSound } from './sound.js';
 import { KINDS, kindOf } from './pills.js';
 
 const SECONDS = 60;
@@ -18,6 +19,7 @@ const body = document.body.classList;
 // Everything about the running game. `live` means a blurred box is waiting for an answer: only then does time pass.
 export const state = { deck: [], index: 0, level: 0, left: 0, noise: 0, live: false, results: [], run: 0, streak: 0, whirl: 0, fx: {} };
 let stage, eyes, effects, buzz;
+export const sound = createSound();
 const current = () => state.deck[state.index];
 const names = () => [...MEDS.map(m => m.name), ...DECOYS];
 
@@ -47,6 +49,7 @@ function show(id) {
   for (const s of ['start', 'game', 'end']) $(s).hidden = s !== id;
   $('clock').toggleAttribute('hidden', id !== 'game');
   body.toggle('playing', id === 'game');
+  sound.asleep(id !== 'game');
   if (id !== 'game') {
     body.remove('shaking'); eyes?.lids('asleep'); eyes?.focus(ASLEEP); }
 }
@@ -90,7 +93,9 @@ function sync() {
   body.toggle('calm', !!fx.calm); body.toggle('warm', !!fx.opioid);
   effects.static(state.noise, fx.calm ? .5 : 1);
   // From the second mistake on somebody joins with every mistake.
-  effects.figures(fx.antipsychotic ? 0 : Math.min(4, Math.max(state.noise - 1, fx.delirium ? 3 : 0)));
+  const figures = fx.antipsychotic ? 0 : Math.min(4, Math.max(state.noise - 1, fx.delirium ? 3 : 0));
+  effects.figures(figures);
+  sound.set({ ...fx, noise: state.noise, figures });
   const rows = Object.keys(KINDS).filter(k => KINDS[k].boxes && fx[k]).map(k => [k, `${fx[k]} ${fx[k] === 1 ? 'box' : 'boxes'}`]);
   if (fx.double) rows.push(['alcohol', 'next mistake']);
   if (fx.shield && !fx.mood) rows.push(['mood', 'next time skip']);
@@ -130,6 +135,7 @@ async function skipTime() {
     state.left = Math.max(3, state.left + jump);
     state.whirl = Math.sign(jump) * 900;
     bonus(`${jump > 0 ? '+' : '−'}${Math.abs(jump)} s`);
+    sound.skip(jump);
   }
   if (state.fx.stimulant) return;
   effects.drip();
@@ -153,6 +159,7 @@ const countUp = () => { $('count').textContent = `Identified: ${state.results.fi
 
 async function start() {
   const run = ++state.run;
+  sound.start();
   stage.clear();
   Object.assign(state, { deck: shuffle(MEDS), index: 0, level: 0, left: SECONDS, noise: 0, live: false, results: [], streak: 0, whirl: 0, fx: {} });
   effects.stopDrip();
@@ -256,6 +263,7 @@ async function answer(right, picked) {
       state.fx.double = false;
     }
     sync();
+    if (picked) sound.wrong();
     await wait(1900);
   }
   if (run !== state.run) return;
@@ -340,11 +348,22 @@ $('rub').onclick = () => {
   eyes.rub();
   $('rub').disabled = state.level === 2;
 };
+function setSound(yes) {
+  $('sound').checked = yes; $('mute').textContent = yes ? 'Sound off' : 'Sound on';
+  sound.mute(!yes);
+  try { localStorage.setItem('sleepy-xr-sound', +yes); } catch {}
+}
+$('sound').onchange = () => setSound($('sound').checked);
+$('mute').onclick = () => setSound(!$('sound').checked);
+let quiet = false;
+try { quiet = localStorage.getItem('sleepy-xr-sound') === '0'; } catch {}
+if (quiet) setSound(false);
 document.addEventListener('keydown', e => {
+  if (e.key.toLowerCase() === 'm' && !e.metaKey && !e.ctrlKey && !e.altKey) return setSound(!$('sound').checked);
   if (state.live && !e.metaKey && !e.ctrlKey && !e.altKey && /^[1-4]$/.test(e.key)) $('options').children[e.key - 1].click();
 });
 
-// "Reduce flashing and shaking": on from the start for people whose device asks for less motion, and remembered.
+// "Less flashing and shaking": on from the start for people whose device asks for less motion, and remembered.
 let saved = null;
 try { saved = localStorage.getItem('sleepy-xr-gentle'); } catch {}
 $('gentle').checked = saved ? saved === '1' : matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -361,6 +380,7 @@ try {
   effects = createEffects($('flash'), $('static'), $('crowd'), $('drip'));
   effects.gentle($('gentle').checked);
   show('start');
+  sound.preload();
   $('go').disabled = false;
   $('go').textContent = 'Wake up';
 } catch (error) {
