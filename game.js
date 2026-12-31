@@ -12,12 +12,16 @@ const CLEAR = { scene: 0, title: 0 }, ASLEEP = { scene: .022, title: 1 };
 const STREAK = 3, STREAK_BONUS = 3;
 const BRIGHTER = .11, BRIGHTEST = 5; // each antidepressant adds a step of light, up to five
 
+// How often the medicines are prescribed. The numbers match `tier` in data.js; 0 is everything.
+const TIERS = ['All medicines', 'Most commonly prescribed', 'Intermediate', 'Rare', 'VIP club'];
+const inTier = t => t ? MEDS.filter(m => m.tier === t) : MEDS;
+
 const $ = id => document.getElementById(id);
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const body = document.body.classList;
 
 // Everything about the running game. `live` means a blurred box is waiting for an answer: only then does time pass.
-export const state = { deck: [], index: 0, level: 0, left: 0, noise: 0, live: false, results: [], run: 0, streak: 0, whirl: 0, fx: {} };
+export const state = { deck: [], index: 0, level: 0, left: 0, noise: 0, live: false, results: [], run: 0, tier: 0, streak: 0, whirl: 0, fx: {} };
 let stage, eyes, effects, buzz;
 export const sound = createSound();
 const current = () => state.deck[state.index];
@@ -32,8 +36,10 @@ const shuffle = list => {
   return a;
 };
 
-const getBest = () => { try { return +localStorage.getItem('sleepy-xr-easy') || 0; } catch { return 0; } };
-const setBest = v => { try { localStorage.setItem('sleepy-xr-easy', v); } catch {} };
+// Every tier keeps its own best score.
+const bestKey = () => state.tier ? `sleepy-xr-best-${state.tier}` : 'sleepy-xr-easy';
+const getBest = () => { try { return +localStorage.getItem(bestKey()) || 0; } catch { return 0; } };
+const setBest = v => { try { localStorage.setItem(bestKey(), v); } catch {} };
 
 const images = new Map();
 function cover(med) {
@@ -161,7 +167,8 @@ async function start() {
   const run = ++state.run;
   sound.start();
   stage.clear();
-  Object.assign(state, { deck: shuffle(MEDS), index: 0, level: 0, left: SECONDS, noise: 0, live: false, results: [], streak: 0, whirl: 0, fx: {} });
+  const tier = +$('tier').value;
+  Object.assign(state, { tier, deck: shuffle(inTier(tier)), index: 0, level: 0, left: SECONDS, noise: 0, live: false, results: [], streak: 0, whirl: 0, fx: {} });
   effects.stopDrip();
   shake(false);
   sync();
@@ -295,7 +302,7 @@ const cell = (tag, text) => { const c = document.createElement(tag); c.textConte
 function finish() {
   const hits = state.results.filter(r => r.right).length, record = hits > getBest();
   if (record) setBest(hits);
-  $('verdict').textContent = `You correctly identified ${hits} of ${state.results.length} ${state.results.length === 1 ? 'medicine' : 'medicines'}.${record ? ' This is your highest score so far.' : ''}`;
+  $('verdict').textContent = `You correctly identified ${hits} of ${state.results.length} ${state.results.length === 1 ? 'medicine' : 'medicines'}.${state.index === state.deck.length ? ' That was every box on the counter.' : ''}${record ? ' This is your highest score so far.' : ''}`;
   $('doses').replaceChildren(...state.results.map(({ med, right }) => {
     const tr = document.createElement('tr'), name = cell('th', med.name);
     name.scope = 'row';
@@ -310,6 +317,7 @@ function finish() {
   $('met').replaceChildren(...kindRows([...met]));
   $('total').textContent = hits;
   $('max').textContent = getBest();
+  $('max-name').textContent = `Maximum daily dose (your best, ${TIERS[state.tier]})`;
   show('end');
   $('end').scrollTop = 0;
   $('again').focus({ preventScroll: true });
@@ -359,9 +367,14 @@ let quiet = false;
 try { quiet = localStorage.getItem('sleepy-xr-sound') === '0'; } catch {}
 if (quiet) setSound(false);
 document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'SELECT') return; // letters pick an option there
   if (e.key.toLowerCase() === 'm' && !e.metaKey && !e.ctrlKey && !e.altKey) return setSound(!$('sound').checked);
   if (state.live && !e.metaKey && !e.ctrlKey && !e.altKey && /^[1-4]$/.test(e.key)) $('options').children[e.key - 1].click();
 });
+
+$('tier').append(...TIERS.map((name, t) => new Option(`${name} (${inTier(t).length} boxes)`, t)));
+try { $('tier').value = TIERS[localStorage.getItem('sleepy-xr-tier')] ? localStorage.getItem('sleepy-xr-tier') : 0; } catch {}
+$('tier').onchange = () => { try { localStorage.setItem('sleepy-xr-tier', $('tier').value); } catch {} };
 
 // "Less flashing and shaking": on from the start for people whose device asks for less motion, and remembered.
 let saved = null;
